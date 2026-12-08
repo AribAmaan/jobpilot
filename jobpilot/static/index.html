@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>JobPilot — HITL AI Job-Apply Copilot</title>
+<style>
+  :root {
+    --bg: #070c17;
+    --surface: #0e1628;
+    --surface2: #131f37;
+    --border: rgba(148, 163, 184, 0.18);
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent2: #818cf8;
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --red: #f43f5e;
+    --purple: #c084fc;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, "Inter", Arial, sans-serif;
+    background: radial-gradient(circle at top left, #101f3d 0%, var(--bg) 52%);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    border-radius: 5px;
+    font-size: 11.5px;
+    color: #bae6fd;
+  }
+
+  .shell { max-width: 1420px; margin: 0 auto; padding: 18px 20px 36px; }
+
+  /* Header */
+  .topbar {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    margin-bottom: 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 42px; height: 42px; border-radius: 12px;
+    background: linear-gradient(135deg, #0ea5e9, #6366f1);
+    display: grid; place-items: center; font-size: 21px;
+    box-shadow: 0 8px 24px rgba(14, 165, 233, 0.28);
+  }
+  .brand h1 { margin: 0; font-size: 20px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .brand p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+  .chip {
+    font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+    background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.35); color: #bae6fd;
+  }
+  .chip.green { background: rgba(34, 197, 94, 0.14); border-color: rgba(34, 197, 94, 0.4); color: #86efac; }
+  .chip.amber { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.4); color: #fcd34d; }
+  .chip.red { background: rgba(244, 63, 94, 0.16); border-color: rgba(244, 63, 94, 0.4); color: #fda4af; }
+  .chip.purple { background: rgba(192, 132, 252, 0.16); border-color: rgba(192, 132, 252, 0.4); color: #e9d5ff; }
+
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; background: rgba(7, 11, 20, 0.7); padding: 4px; border-radius: 11px; border: 1px solid var(--border); }
+  .tab {
+    background: transparent; color: var(--muted); border: none; padding: 7px 13px; border-radius: 8px;
+    font-weight: 600; font-size: 12.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+  }
+  .tab.active { background: linear-gradient(135deg, rgba(14, 165, 233, 0.25), rgba(99, 102, 241, 0.3)); color: #fff; box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.45); }
+
+  /* Command bar — just type a company name! */
+  .hero-bar {
+    background: linear-gradient(135deg, rgba(14, 165, 233, 0.12), rgba(99, 102, 241, 0.12));
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    border-radius: 14px;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+  }
+  .scan-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  .scan-input {
+    flex: 1; min-width: 260px; padding: 11px 14px; border-radius: 10px;
+    background: #070d1a; border: 1px solid rgba(148, 163, 184, 0.3); color: #fff; font-size: 14px;
+  }
+  .scan-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2); }
+
+  .btn {
+    border: 1px solid var(--border); background: var(--surface2); color: var(--text);
+    padding: 8px 13px; border-radius: 9px; font-weight: 600; font-size: 12.5px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--accent); background: #1a2a49; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary {
+    background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #fff; border: none; padding: 10px 18px; font-size: 13.5px;
+  }
+  .btn-primary:hover:not(:disabled) { filter: brightness(1.08); background: linear-gradient(135deg, #0ea5e9, #6366f1); }
+  .btn-green { background: rgba(22, 163, 74, 0.22); border-color: rgba(34, 197, 94, 0.55); color: #86efac; }
+  .btn-amber { background: rgba(245, 158, 11, 0.2); border-color: rgba(245, 158, 11, 0.5); color: #fcd34d; }
+  .btn-danger { background: rgba(244, 63, 94, 0.2); border-color: rgba(244, 63, 94, 0.5); color: #fda4af; }
+  .btn-sm { padding: 5px 9px; font-size: 11.5px; border-radius: 7px; }
+
+  .cohort-row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; align-items: center; }
+  .pill {
+    border: 1px solid var(--border); background: rgba(7, 11, 20, 0.65); color: var(--muted);
+    padding: 5px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+  }
+  .pill:hover { color: #fff; border-color: var(--accent); }
+  .pill.active { background: rgba(56, 189, 248, 0.22); border-color: var(--accent); color: #fff; }
+
+  /* KPIs */
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .kpi {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px;
+  }
+  .kpi-lbl { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; }
+  .kpi-val { font-size: 22px; font-weight: 800; margin-top: 3px; }
+
+  .banner {
+    background: rgba(14, 165, 233, 0.14); border: 1px solid rgba(56, 189, 248, 0.35);
+    padding: 10px 14px; border-radius: 10px; margin-bottom: 12px; font-size: 12.5px;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .banner.err { background: rgba(244, 63, 94, 0.14); border-color: rgba(244, 63, 94, 0.45); color: #fda4af; }
+  .banner.warn { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.5); color: #fcd34d; }
+  .banner.ok { background: rgba(34, 197, 94, 0.14); border-color: rgba(34, 197, 94, 0.45); color: #86efac; }
+
+  /* Split Workspace */
+  .workspace { display: grid; grid-template-columns: 390px 1fr; gap: 14px; align-items: start; }
+  @media (max-width: 960px) { .workspace { grid-template-columns: 1fr; } }
+  .panel {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px;
+  }
+  .job-list { max-height: 68vh; overflow-y: auto; padding-right: 4px; }
+  .job-card {
+    background: rgba(8, 13, 25, 0.86); border: 1px solid var(--border); border-radius: 11px;
+    padding: 11px 12px; margin-bottom: 8px; cursor: pointer; transition: all 0.14s;
+    display: flex; gap: 9px; align-items: flex-start;
+  }
+  .job-card:hover { border-color: rgba(148, 163, 184, 0.45); }
+  .job-card.selected { border-color: var(--accent); background: rgba(18, 35, 64, 0.92); box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35); }
+  .job-select-cb {
+    margin-top: 3px; width: 15px; height: 15px; cursor: pointer; accent-color: var(--accent); flex-shrink: 0;
+  }
+  .score-badge {
+    font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 8px; min-width: 38px; text-align: center;
+  }
+  .score-hi { background: rgba(34, 197, 94, 0.2); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.45); }
+  .score-mid { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.45); }
+  .score-lo { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border: 1px solid var(--border); }
+
+  .kit-box {
+    background: #080d1a; border: 1px solid var(--border); border-radius: 11px; padding: 12px; margin-bottom: 12px;
+  }
+  .kit-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; gap: 8px; flex-wrap: wrap; }
+  textarea, select, input[type="text"], input[type="email"], input[type="url"], input[type="number"] {
+    width: 100%; background: #060a14; border: 1px solid var(--border); color: var(--text);
+    border-radius: 8px; padding: 8px 10px; font-family: inherit; font-size: 12.5px; line-height: 1.45;
+  }
+  textarea { resize: vertical; }
+  .qa-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 7px; }
+  .qa-item {
+    background: #0b1324; border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px;
+  }
+  .qa-val { color: #cbd5e1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .jd-box {
+    max-height: 280px; overflow-y: auto; white-space: pre-wrap; font-size: 12px; line-height: 1.5;
+    color: #cbd5e1; background: #060a14; border: 1px solid var(--border); padding: 12px; border-radius: 9px;
+  }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .hidden { display: none !important; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+  label.fld { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; font-weight: 600; }
+
+  .checkpoint-card {
+    background: #080d1a; border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 12px; padding: 14px; margin-bottom: 14px;
+  }
+  .checkpoint-card.state-paused_captcha, .checkpoint-card.state-error { border-color: rgba(244, 63, 94, 0.55); }
+  .checkpoint-card.state-paused_login, .checkpoint-card.state-paused_unknown_fields { border-color: rgba(245, 158, 11, 0.55); }
+  .checkpoint-card.state-paused_review { border-color: rgba(34, 197, 94, 0.55); }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">🚀</div>
+      <div>
+        <h1>
+          JobPilot
+          <span class="chip green" id="healthChip">Local · HITL Safe</span>
+          <span class="chip" id="boardCountChip">36 Live ATS Boards</span>
+        </h1>
+        <p>Just enter any company name &rarr; auto-discovers live jobs, scores fit, builds tailored cover note + referral DM, and pre-fills forms safely.</p>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-tab="jobs">🎯 Jobs &amp; Apply Kits</button>
+      <button class="tab" data-tab="queue">⚡ Batch Apply Queue <span class="chip" id="queueCountChip" style="padding:1px 6px;">0</span></button>
+      <button class="tab" data-tab="vault">🧠 Answer Vault</button>
+      <button class="tab" data-tab="companies">🏢 Watchlist</button>
+      <button class="tab" data-tab="gmail">✉️ Gmail Sync</button>
+      <button class="tab" data-tab="profile">👤 Profile &amp; Extension</button>
+    </div>
+  </header>
+
+  <section class="hero-bar">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+      <strong style="font-size:14px;">⚡ Type Any Company Name (or comma-separated list / Greenhouse, Lever, Ashby URL)</strong>
+      <span style="font-size:11.5px;color:var(--muted);">Never auto-submits or bypasses CAPTCHAs — you always click final Submit.</span>
+    </div>
+    <div class="scan-row">
+      <input id="companyInput" class="scan-input" placeholder="e.g., Sarvam, Composio, Razorpay, Databricks, Stripe, Google, Amazon, Cognizant..." />
+      <button id="scanBtn" class="btn btn-primary">⚡ Find Jobs &amp; Auto-Prepare</button>
+      <button id="toggleManualBtn" class="btn">+ Paste Single Job Link</button>
+    </div>
+    <div class="cohort-row">
+      <span style="font-size:11.5px;color:var(--muted);font-weight:600;">1-Click Scan Cohorts:</span>
+      <button class="pill cohort-btn" data-cohort="india_ai">🇮🇳 India AI Startups</button>
+      <button class="pill cohort-btn" data-cohort="india_unicorn">🚀 India Unicorns</button>
+      <button class="pill cohort-btn" data-cohort="global_mnc_india">🌍 Global MNCs (India)</button>
+      <button class="pill cohort-btn" data-cohort="frontier_ai">⚡ Frontier AI Labs</button>
+      <button class="pill cohort-btn" data-cohort="big_tech_portal">🏢 Big Tech &amp; IT Portals</button>
+    </div>
+
+    <div id="manualBox" class="hidden" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
+      <div class="grid2">
+        <div><label class="fld">Company Name</label><input type="text" id="mComp" placeholder="e.g., Cityflo (Sage AI)" /></div>
+        <div><label class="fld">Job Title</label><input type="text" id="mTitle" placeholder="e.g., AI Engineer (MCP & Agents)" /></div>
+        <div><label class="fld">Official Application URL</label><input type="url" id="mUrl" placeholder="https://..." /></div>
+        <div><label class="fld">Location</label><input type="text" id="mLoc" value="Mumbai, India" /></div>
+      </div>
+      <div style="margin-top:8px;">
+        <label class="fld">Paste Job Description (optional — improves matching &amp; cover note)</label>
+        <textarea id="mDesc" rows="3" placeholder="Paste key JD requirements..."></textarea>
+      </div>
+      <button id="saveManualBtn" class="btn btn-green" style="margin-top:8px;">✓ Add Job &amp; Generate Apply Kit</button>
+    </div>
+  </section>
+
+  <div id="banner" class="banner hidden"></div>
+
+  <section class="kpis">
+    <div class="kpi"><div class="kpi-lbl">Companies Watched</div><div class="kpi-val" id="kComp">0</div></div>
+    <div class="kpi"><div class="kpi-lbl">Tracked Roles</div><div class="kpi-val" id="kTotal">0</div></div>
+    <div class="kpi"><div class="kpi-lbl">High-Fit India/Remote</div><div class="kpi-val" style="color:var(--green)" id="kFit">0</div></div>
+    <div class="kpi"><div class="kpi-lbl">Kits Ready</div><div class="kpi-val" style="color:var(--accent)" id="kKits">0</div></div>
+    <div class="kpi"><div class="kpi-lbl">Applied</div><div class="kpi-val" style="color:var(--amber)" id="kApplied">0</div></div>
+    <div class="kpi"><div class="kpi-lbl">Interviews</div><div class="kpi-val" style="color:var(--purple)" id="kInt">0</div></div>
+  </section>
+
+  <!-- TAB 1: JOBS & APPLY KITS -->
+  <section id="tab-jobs">
+    <div class="panel" style="margin-bottom:12px;padding:10px 14px;">
+      <div class="row" style="justify-content:space-between;">
+        <div class="row">
+          <input type="text" id="filterSearch" placeholder="Filter title / company / city..." style="width:220px;" />
+          <label style="font-size:12px;cursor:pointer;"><input type="checkbox" id="fIndia" checked /> India / Remote only</label>
+          <label style="font-size:12px;cursor:pointer;"><input type="checkbox" id="fEntry" /> Hide senior-titled</label>
+          <select id="fStatus" style="width:auto;">
+            <option value="all">All Active Statuses</option>
+            <option value="kit_ready">Kit Ready</option>
+            <option value="new">New</option>
+            <option value="shortlisted">Shortlisted</option>
+            <option value="applied">Applied</option>
+            <option value="referral_sent">Referral Sent</option>
+            <option value="interview">Interview</option>
+            <option value="rejected">Rejected</option>
+            <option value="archived">Archived</option>
+          </select>
+          <select id="fCompany" style="width:auto;"><option value="">All Companies</option></select>
+        </div>
+        <span id="shownCount" style="font-size:12px;color:var(--muted);">0 jobs shown</span>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <aside class="panel">
+        <div id="multiSelectBar" style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--border);">
+          <div class="row" style="justify-content:space-between;">
+            <div class="row" style="gap:5px;">
+              <button type="button" class="btn btn-sm" id="selectVisibleBtn">☑ Select Visible</button>
+              <button type="button" class="btn btn-sm" id="clearSelectionBtn">Clear Selection</button>
+            </div>
+            <span id="selectedCountLbl" style="font-size:11.5px;color:var(--muted);">0 selected</span>
+          </div>
+          <div class="row" style="gap:6px;">
+            <button type="button" class="btn btn-sm btn-green" id="addSelectedQueueBtn" style="flex:1;justify-content:center;">➕ Add Selected to Apply Queue (0)</button>
+            <button type="button" class="btn btn-sm btn-primary" id="queueAndRunBtn" style="padding:5px 10px;font-size:11.5px;">🚀 Queue &amp; Run Selected</button>
+          </div>
+        </div>
+        <div class="job-list" id="jobList">
+          <p style="color:var(--muted);font-size:13px;line-height:1.5;padding:12px;">
+            No jobs scanned yet! Type a company above (like <code>Sarvam, Composio, Razorpay</code>) or click <strong>🇮🇳 India AI Startups</strong> to pull live official roles right now.
+          </p>
+        </div>
+      </aside>
+      <main class="panel" id="jobDetail">
+        <div style="text-align:center;padding:56px 20px;color:var(--muted);">
+          <div style="font-size:38px;margin-bottom:8px;">🎯</div>
+          <h3 style="margin:0 0 6px;color:var(--text);">Select Any Job to Open Its Auto-Prepared Apply Kit</h3>
+          <p style="margin:0;font-size:13px;">Tailored cover note, "Why this company?", LinkedIn referral DM, Gmail draft (with PDF resume), and 1-click Chrome form pre-fill.</p>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- TAB 2: BATCH APPLY QUEUE -->
+  <section id="tab-queue" class="panel hidden">
+    <div class="row" style="justify-content:space-between;margin-bottom:12px;">
+      <div>
+        <h3 style="margin:0;">⚡ Visible Browser Batch Apply Queue (HITL Safe)</h3>
+        <p style="margin:2px 0 0;font-size:12.5px;color:var(--muted);">Opens a real visible Chromium window using <code>data/browser_profile</code>, verifies every filled field via DOM read-back, and pauses before Submit.</p>
+      </div>
+      <span class="chip" id="runnerStateChip">IDLE</span>
+    </div>
+
+    <div class="kit-box" style="margin-bottom:14px;">
+      <div class="row" style="justify-content:space-between;">
+        <div class="row">
+          <button type="button" id="runQueueBtn" class="btn btn-primary">▶ Run Apply Queue</button>
+          <button type="button" id="refillQueueBtn" class="btn">🔄 Re-Fill Current Page</button>
+          <button type="button" id="markAppliedQueueBtn" class="btn btn-green">✅ Mark Applied &amp; Next Job</button>
+          <button type="button" id="skipQueueBtn" class="btn btn-amber">⏭ Skip &amp; Next</button>
+          <button type="button" id="stopQueueBtn" class="btn btn-danger">⏹ Stop Browser</button>
+          <button type="button" id="clearDoneQueueBtn" class="btn">🧹 Clear Done</button>
+        </div>
+        <label style="font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+          <input type="checkbox" id="captureShotToggle" checked />
+          📸 Save local screenshot proof
+        </label>
+      </div>
+    </div>
+
+    <div id="checkpointCard" class="checkpoint-card">
+      <div style="color:var(--muted);font-size:13px;">Runner is idle. Select jobs in <strong>🎯 Jobs &amp; Apply Kits</strong> and click <strong>➕ Add Selected to Apply Queue</strong>, then click <strong>▶ Run Apply Queue</strong>.</div>
+    </div>
+
+    <h4 style="margin:8px 0;">📋 Apply Queue Items</h4>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>#</th><th>Role &amp; Company</th><th>ATS</th><th>State &amp; Checkpoint</th><th>Screenshot Proof</th><th>Action</th></tr>
+        </thead>
+        <tbody id="queueTableBody">
+          <tr><td colspan="6" style="color:var(--muted)">Queue is empty.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <details style="margin-top:14px;">
+      <summary style="cursor:pointer;font-size:12.5px;font-weight:600;color:var(--muted);">🧾 Recent Apply Audit Log</summary>
+      <div id="auditLogBox" class="table-wrap" style="margin-top:8px;"></div>
+    </details>
+  </section>
+
+  <!-- TAB 3: ANSWER VAULT -->
+  <section id="tab-vault" class="panel hidden">
+    <div class="row" style="justify-content:space-between;margin-bottom:12px;">
+      <div>
+        <h3 style="margin:0;">🧠 Answer Vault (Verified Reusable Answers)</h3>
+        <p style="margin:2px 0 0;font-size:12.5px;color:var(--muted);">Answers saved here are normalized and strictly matched only to equivalent questions. Legal/consent/signature controls are never auto-toggled.</p>
+      </div>
+      <input type="text" id="vaultSearchInput" placeholder="Search saved questions or answers..." style="width:260px;" />
+    </div>
+
+    <div class="kit-box" style="margin-bottom:14px;">
+      <div class="kit-head"><strong>➕ Add or Update Answer Vault Entry</strong></div>
+      <div class="grid2">
+        <div><label class="fld">Question Label</label><input type="text" id="vQuestion" placeholder="e.g., Expected CTC (INR)" /></div>
+        <div><label class="fld">Verified Answer</label><input type="text" id="vAnswer" placeholder="e.g., 12 LPA" /></div>
+        <div>
+          <label class="fld">Field Type</label>
+          <select id="vFieldType">
+            <option value="text">text</option>
+            <option value="textarea">textarea</option>
+            <option value="select">select</option>
+            <option value="number">number</option>
+          </select>
+        </div>
+        <div><label class="fld">Last Company (optional)</label><input type="text" id="vCompany" placeholder="e.g., Razorpay" /></div>
+      </div>
+      <button type="button" id="saveVaultBtn" class="btn btn-green" style="margin-top:10px;">💾 Save Answer Vault Entry</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Question</th><th>Normalized</th><th>Saved Answer</th><th>Type</th><th>Use Count</th><th>Last Company</th><th>Action</th></tr>
+        </thead>
+        <tbody id="vaultTableBody">
+          <tr><td colspan="7" style="color:var(--muted)">No saved Answer Vault entries yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 4: WATCHLIST -->
+  <section id="tab-companies" class="panel hidden">
+    <h3 style="margin:0 0 10px;">🏢 Watched Companies &amp; ATS Boards</h3>
+    <table>
+      <thead><tr><th>Company</th><th>ATS</th><th>Live Open</th><th>Stored Fit</th><th>Last Scanned</th><th>Action</th></tr></thead>
+      <tbody id="compTableBody"></tbody>
+    </table>
+  </section>
+
+  <!-- TAB 5: GMAIL SYNC -->
+  <section id="tab-gmail" class="panel hidden">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+      <div>
+        <h3 style="margin:0;">✉️ Gmail Inbox Reply &amp; Bounce Scanner (Read-Only)</h3>
+        <p style="margin:2px 0 0;font-size:12.5px;color:var(--muted);">Checks your connected Gmail for recruiter replies, OA assessments, interview invites, and bounces over the past 14 days.</p>
+      </div>
+      <button id="syncGmailBtn" class="btn btn-primary">🔄 Scan Recent Application Emails</button>
+    </div>
+    <pre id="gmailOutput" class="jd-box" style="max-height:420px;">Click "Scan Recent Application Emails" to fetch your latest threads.</pre>
+  </section>
+
+  <!-- TAB 6: PROFILE & CHROME EXTENSION -->
+  <section id="tab-profile" class="panel hidden">
+    <div class="grid2" style="gap:18px;">
+      <div>
+        <h3 style="margin:0 0 8px;">👤 Your Auto-Fill Profile (<code>data/profile.json</code>)</h3>
+        <div class="grid2">
+          <div><label class="fld">Full Name</label><input type="text" id="pName" /></div>
+          <div><label class="fld">Email</label><input type="email" id="pEmail" /></div>
+          <div><label class="fld">Phone</label><input type="text" id="pPhone" /></div>
+          <div><label class="fld">Location</label><input type="text" id="pLoc" /></div>
+          <div><label class="fld">GitHub URL</label><input type="url" id="pGh" /></div>
+          <div><label class="fld">LinkedIn URL</label><input type="url" id="pLi" placeholder="https://linkedin.com/in/..." /></div>
+          <div><label class="fld">University</label><input type="text" id="pUni" /></div>
+          <div><label class="fld">Degree</label><input type="text" id="pDeg" /></div>
+          <div><label class="fld">Graduation Year</label><input type="text" id="pGrad" /></div>
+          <div><label class="fld">CGPA</label><input type="text" id="pCgpa" /></div>
+          <div><label class="fld">Notice Period</label><input type="text" id="pNotice" /></div>
+          <div><label class="fld">Resume PDF Path</label><input type="text" id="pResume" /></div>
+        </div>
+        <button id="saveProfileBtn" class="btn btn-primary" style="margin-top:12px;">💾 Save Profile</button>
+      </div>
+      <div>
+        <h3 style="margin:0 0 8px;">🧩 Load 1-Click Chrome / Edge Auto-Filler (30 sec)</h3>
+        <div class="kit-box" style="font-size:12.5px;line-height:1.6;">
+          <ol style="margin:0 0 8px 18px;padding:0;">
+            <li>Open <code>chrome://extensions</code> (or <code>edge://extensions</code>).</li>
+            <li>Enable <strong>Developer mode</strong> (top-right toggle).</li>
+            <li>Click <strong>Load unpacked</strong> and pick:<br /><code>C:\Users\amaan\OneDrive\Desktop\job-pilot\extension</code></li>
+            <li>Pin the <strong>🚀 JobPilot</strong> icon in your browser toolbar.</li>
+            <li>Open any company job form (Greenhouse, Lever, Ashby, Workday, etc.), click <strong>🚀 &rarr; ⚡ Fill This Application Form</strong>!</li>
+          </ol>
+          <p style="margin:6px 0 0;color:#86efac;font-size:12px;">
+            ✓ Pre-fills your profile &amp; job-matched cover note in 1 click<br />
+            ✓ Highlights the resume upload box in green<br />
+            ✓ <strong>Never</strong> auto-clicks Submit or touches CAPTCHAs (safe from bans!)
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let state = {
+  jobs: [],
+  companies: [],
+  selectedId: null,
+  selectedJob: null,
+  health: null,
+  checkedIds: new Set(),
+  queue: { runner: { runner_state: "idle" }, items: [] },
+  vault: [],
+  activeTab: "jobs",
+};
+
+const ALREADY_EMAILED_KEYS = new Set([
+  "fractal", "cleartax", "c5i", "mathco", "latentview", "tigeranalytics",
+  "course5i", "themathcompany", "clearcleartax",
+]);
+const ALREADY_EMAILED_TOKENS = [
+  "fractal", "cleartax", "course5i", "c5i", "mathco", "latentview", "tiger analytics",
+];
+const ALREADY_EMAILED_DOMAINS = new Set([
+  "fractal.ai", "cleartax.in", "clear.in", "c5i.ai", "course5i.com",
+  "mathco.com", "themathcompany.com", "latentview.com", "tigeranalytics.com",
+]);
+
+function isEmailedCompanyBlocked(job, toEmail = "") {
+  const keyClean = String(job?.company_key || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+  if (ALREADY_EMAILED_KEYS.has(keyClean)) return true;
+  const nameLower = String(job?.company_name || "").toLowerCase();
+  const nameCompact = nameLower.replace(/[^a-z0-9]+/g, "");
+  for (const tok of ALREADY_EMAILED_TOKENS) {
+    const tokCompact = tok.replace(/\s+/g, "");
+    if (nameLower.includes(tok) || (tokCompact && nameCompact.includes(tokCompact))) return true;
+  }
+  const emailClean = String(toEmail || "").trim().toLowerCase();
+  if (emailClean.includes("@")) {
+    const domain = emailClean.split("@").pop();
+    for (const d of ALREADY_EMAILED_DOMAINS) {
+      if (domain === d || domain.endsWith("." + d)) return true;
+    }
+  }
+  return false;
+}
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function safeUrl(u) {
+  try { const p = new URL(u); return (p.protocol === "https:" || p.protocol === "http:") ? p.href : "#"; } catch { return "#"; }
+}
+const SAFE_SCREENSHOT_URL_RE = /^\/api\/audit-screenshots\/[A-Za-z0-9_.-]+\.png$/;
+function safeInternalUrl(u) {
+  const s = String(u || "");
+  if (SAFE_SCREENSHOT_URL_RE.test(s) && !s.includes("..") && !s.startsWith("/api/audit-screenshots/.")) return s;
+  return "#";
+}
+function showBanner(msg, kind = "") {
+  const b = $("banner");
+  b.className = `banner ${kind}`;
+  b.textContent = msg;
+  b.classList.remove("hidden");
+}
+async function copyText(text, btn) {
+  try {
+    await navigator.clipboard.writeText(text);
+    const old = btn.textContent;
+    btn.textContent = "✓ Copied!";
+    setTimeout(() => (btn.textContent = old), 1400);
+  } catch {}
+}
+
+function switchTab(tabName) {
+  state.activeTab = tabName;
+  document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x.dataset.tab === tabName));
+  ["jobs", "queue", "vault", "companies", "gmail", "profile"].forEach((k) => {
+    $("tab-" + k).classList.toggle("hidden", tabName !== k);
+  });
+  if (tabName === "queue") { loadQueue(); loadAuditLog(); }
+  if (tabName === "vault") loadVault();
+  if (tabName === "companies") loadCompanies();
+  if (tabName === "profile") loadProfile();
+}
+
+// Tabs
+document.querySelectorAll(".tab").forEach((t) => {
+  t.addEventListener("click", () => switchTab(t.dataset.tab));
+});
+
+function updateKPIs(s) {
+  if (!s) return;
+  $("kComp").textContent = s.companies_watched ?? 0;
+  $("kTotal").textContent = s.total_jobs ?? 0;
+  $("kFit").textContent = s.high_fit_india_remote ?? 0;
+  $("kKits").textContent = s.kit_ready ?? 0;
+  $("kApplied").textContent = s.applied ?? 0;
+  $("kInt").textContent = s.interview ?? 0;
+}
+
+function updateSelectionUI() {
+  const n = state.checkedIds.size;
+  $("selectedCountLbl").textContent = `${n} selected`;
+  $("addSelectedQueueBtn").textContent = `➕ Add Selected to Apply Queue (${n})`;
+}
+
+async function loadHealth() {
+  const r = await fetch("/api/health").then((x) => x.json());
+  state.health = r;
+  $("boardCountChip").textContent = `${r.live_json_boards} Live ATS Boards · ${r.known_companies} Presets`;
+  $("healthChip").textContent = r.ai_tailor_enabled ? "⚡ AI Tailor + HITL Safe" : "Local Instant · HITL Safe";
+  updateKPIs(r.summary);
+}
+
+async function loadCompanies() {
+  const r = await fetch("/api/companies").then((x) => x.json());
+  state.companies = r.companies || [];
+  const sel = $("fCompany");
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">All Companies</option>' + state.companies.map((c) => `<option value="${esc(c.key)}">${esc(c.name)} (${c.matched_jobs})</option>`).join("");
+  sel.value = cur;
+
+  const tb = $("compTableBody");
+  tb.innerHTML = state.companies.length === 0
+    ? '<tr><td colspan="6" style="color:var(--muted)">No companies scanned yet.</td></tr>'
+    : state.companies.map((c) => `
+      <tr>
+        <td><strong>${esc(c.name)}</strong>${c.public_email ? `<br/><small style="color:var(--muted)">${esc(c.public_email)}</small>` : ""}</td>
+        <td><code>${esc(c.ats)}</code></td>
+        <td>${c.total_open_jobs}</td>
+        <td>${c.matched_jobs}</td>
+        <td style="color:var(--muted)">${esc((c.last_scanned_at || "").replace("T", " ").slice(0, 16))}</td>
+        <td>
+          <button class="btn btn-sm rescan-btn" data-name="${esc(c.name)}">🔄 Rescan</button>
+          <a class="btn btn-sm" href="${safeUrl(c.careers_url)}" target="_blank" rel="noreferrer">Portal ↗</a>
+        </td>
+      </tr>`).join("");
+  tb.querySelectorAll(".rescan-btn").forEach((b) => b.addEventListener("click", () => runScan(b.dataset.name)));
+}
+
+async function loadJobs() {
+  const qs = new URLSearchParams({
+    status: $("fStatus").value,
+    company_key: $("fCompany").value,
+    india_or_remote: $("fIndia").checked ? "true" : "false",
+    entry_only: $("fEntry").checked ? "true" : "false",
+    search: $("filterSearch").value.trim(),
+    limit: "180",
+  });
+  const r = await fetch(`/api/jobs?${qs}`).then((x) => x.json());
+  state.jobs = r.jobs || [];
+  updateKPIs(r.summary);
+  $("shownCount").textContent = `${state.jobs.length} job${state.jobs.length === 1 ? "" : "s"} shown`;
+  const list = $("jobList");
+  if (state.jobs.length === 0) {
+    list.innerHTML = '<p style="color:var(--muted);font-size:13px;line-height:1.5;padding:12px;">No jobs match current filters. Try unchecking <strong>India / Remote only</strong> or scan a company above!</p>';
+    updateSelectionUI();
+    return;
+  }
+  list.innerHTML = state.jobs.map((j) => {
+    const scCls = j.score >= 65 ? "score-hi" : j.score >= 42 ? "score-mid" : "score-lo";
+    const checked = state.checkedIds.has(j.job_id) ? "checked" : "";
+    const tags = [
+      j.is_india ? '<span class="chip green">🇮🇳 India</span>' : (j.is_remote ? '<span class="chip">🌐 Remote</span>' : ""),
+      j.is_entry_level ? '<span class="chip purple">2026 / Entry</span>' : "",
+      j.kit ? '<span class="chip">✨ Kit Ready</span>' : "",
+      j.status !== "new" && j.status !== "kit_ready" ? `<span class="chip amber">${esc(j.status)}</span>` : "",
+      j.seniority_warning ? `<span class="chip red">${esc(j.seniority_warning)}</span>` : "",
+    ].filter(Boolean).join(" ");
+    return `
+      <div class="job-card ${j.job_id === state.selectedId ? "selected" : ""}" data-id="${esc(j.job_id)}">
+        <input type="checkbox" class="job-select-cb" data-id="${esc(j.job_id)}" ${checked} title="Select for Batch Apply Queue" />
+        <div style="flex:1;min-width:0;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+            <div style="min-width:0;">
+              <div style="font-size:11.5px;color:var(--accent);font-weight:700;">${esc(j.company_name)} · <span style="color:var(--muted);font-weight:500;">${esc(j.ats)}</span></div>
+              <div style="font-size:13.2px;font-weight:700;margin-top:2px;line-height:1.3;">${esc(j.title)}</div>
+            </div>
+            <div class="score-badge ${scCls}">${j.score}</div>
+          </div>
+          <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">📍 ${esc(j.location)}</div>
+          <div class="row" style="margin-top:6px;gap:4px;">${tags}</div>
+        </div>
+      </div>`;
+  }).join("");
+  list.querySelectorAll(".job-select-cb").forEach((cb) => {
+    cb.addEventListener("click", (e) => e.stopPropagation());
+    cb.addEventListener("change", (e) => {
+      e.stopPropagation();
+      const id = cb.dataset.id;
+      if (cb.checked) state.checkedIds.add(id);
+      else state.checkedIds.delete(id);
+      updateSelectionUI();
+    });
+  });
+  list.querySelectorAll(".job-card").forEach((c) => c.addEventListener("click", () => selectJob(c.dataset.id)));
+  updateSelectionUI();
+  if (!state.selectedId && state.jobs[0]) selectJob(state.jobs[0].job_id);
+}
+
+async function selectJob(id) {
+  state.selectedId = id;
+  document.querySelectorAll(".job-card").forEach((c) => c.classList.toggle("selected", c.dataset.id === id));
+  const j = await fetch(`/api/jobs/${encodeURIComponent(id)}`).then((x) => x.json());
+  state.selectedJob = j;
+  renderDetail(j);
+}
+
+function renderDetail(j) {
+  const el = $("jobDetail");
+  const k = j.kit;
+  const scCls = j.score >= 65 ? "score-hi" : j.score >= 42 ? "score-mid" : "score-lo";
+  const projHtml = (j.recommended_projects || []).map((p) =>
+    `<a class="chip" href="${safeUrl(p.url)}" target="_blank" rel="noreferrer">⭐ ${esc(p.name)} ↗</a>`
+  ).join(" ");
+  const skillHtml = (j.matched_skills || []).map((s) => `<code>${esc(s)}</code>`).join(" ");
+  const emailedLocked = isEmailedCompanyBlocked(j, j.company_public_email || "");
+
+  el.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+      <div>
+        <div style="font-size:12.5px;color:var(--accent);font-weight:700;">${esc(j.company_name)} · <code>${esc(j.ats)}</code> ${j.external_id ? `· ID <code>${esc(j.external_id)}</code>` : ""}</div>
+        <h2 style="margin:3px 0 4px;font-size:20px;">${esc(j.title)}</h2>
+        <div style="font-size:12.5px;color:var(--muted);">📍 ${esc(j.location)} ${j.department ? `· ${esc(j.department)}` : ""}</div>
+      </div>
+      <div class="row">
+        <span class="score-badge ${scCls}" style="font-size:15px;padding:6px 11px;">Match ${j.score}/100</span>
+        <select id="dStatus" style="width:auto;font-weight:600;">
+          ${["new","shortlisted","kit_ready","applied","referral_sent","interview","offer","rejected","archived"].map((s) =>
+            `<option value="${s}" ${j.status === s ? "selected" : ""}>${s.replace("_"," ").toUpperCase()}</option>`
+          ).join("")}
+        </select>
+      </div>
+    </div>
+
+    ${j.seniority_warning ? `<div class="banner err" style="margin-bottom:10px;">⚠️ ${esc(j.seniority_warning)} — consider applying via referral or checking an earlier-career track.</div>` : ""}
+    ${emailedLocked ? `<div class="banner warn" id="emailedCompanyBanner" style="margin-bottom:10px;">⚠️ <strong>Safety Policy Lock:</strong> Email already sent to this company — Gmail Draft/Resend is locked by safety policy.</div>` : ""}
+
+    <div class="row" style="margin-bottom:12px;">
+      <a class="btn btn-primary" href="${safeUrl(j.url)}" target="_blank" rel="noreferrer">🚀 Open Official Application Form ↗</a>
+      <button id="genKitBtn" class="btn btn-green">${k ? "🔄 Regenerate Kit" : "✨ Generate Instant Apply Kit"}</button>
+      ${state.health?.ai_tailor_enabled ? `<button id="genAiKitBtn" class="btn">⚡ Polish with NVIDIA NIM AI</button>` : ""}
+      <button id="markAppliedBtn" class="btn">✓ Mark Applied</button>
+      <button id="addSingleQueueBtn" class="btn">⚡ Queue for Batch Apply</button>
+    </div>
+
+    <div class="kit-box" style="margin-bottom:12px;">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:5px;">
+        <strong>Why matched:</strong> ${esc((j.reasons || []).join(" · ") || "General match")}
+      </div>
+      <div class="row" style="margin-bottom:6px;"><strong style="font-size:12px;">Lead With Repos:</strong> ${projHtml || "—"}</div>
+      ${skillHtml ? `<div class="row"><strong style="font-size:12px;">Matched Skills:</strong> ${skillHtml}</div>` : ""}
+    </div>
+
+    ${k ? `
+      <div class="kit-box">
+        <div class="kit-head">
+          <strong>📝 Tailored Cover Note <small style="color:var(--muted);">(${esc(k.mode)})</small></strong>
+          <button class="btn btn-sm" id="copyCover">Copy Cover Note</button>
+        </div>
+        <textarea id="txtCover" rows="7">${esc(k.cover_note)}</textarea>
+      </div>
+
+      <div class="kit-box">
+        <div class="kit-head">
+          <strong>💡 "Why ${esc(j.company_name)}?" Answer</strong>
+          <button class="btn btn-sm" id="copyWhy">Copy Answer</button>
+        </div>
+        <textarea id="txtWhy" rows="3">${esc(k.why_company)}</textarea>
+      </div>
+
+      <div class="kit-box">
+        <div class="kit-head">
+          <strong>💬 LinkedIn Referral DM <small style="color:var(--muted);">(${k.referral_dm.length} chars)</small></strong>
+          <button class="btn btn-sm" id="copyDm">Copy DM</button>
+        </div>
+        <textarea id="txtDm" rows="5">${esc(k.referral_dm)}</textarea>
+      </div>
+
+      <div class="kit-box">
+        <div class="kit-head">
+          <strong>✉️ Recruiter Cold Email &rarr; Safe Gmail Draft (PDF Resume Auto-Attached)</strong>
+          <button class="btn btn-sm" id="copyEmail">Copy Email</button>
+        </div>
+        <div id="emailLockInline" class="banner warn ${emailedLocked ? "" : "hidden"}" style="margin-bottom:8px;">
+          ⚠️ Email already sent to this company — Gmail Draft/Resend is locked by safety policy.
+        </div>
+        <div class="row" style="margin-bottom:6px;">
+          <input type="email" id="draftTo" placeholder="Paste verified recruiter / careers@ email..." value="${esc(j.company_public_email || "")}" style="flex:1;" />
+          <button class="btn btn-green" id="saveDraftBtn" ${emailedLocked ? "disabled" : ""}>💾 Save Gmail Draft</button>
+        </div>
+        <input type="text" id="draftSubj" value="${esc(k.email_subject)}" style="margin-bottom:6px;" />
+        <textarea id="draftBody" rows="5">${esc(k.email_body)}</textarea>
+        ${j.gmail_draft_id ? `<div style="font-size:11.5px;color:#86efac;margin-top:5px;">✓ Last draft saved: ${esc(j.gmail_draft_id)}</div>` : ""}
+      </div>
+
+      <div class="kit-box">
+        <div class="kit-head"><strong>⚡ 1-Click Copy ATS Form Answers</strong><small style="color:var(--muted);">Or click the 🚀 Chrome extension icon on the form!</small></div>
+        <div class="qa-grid">
+          ${(k.ats_answers || []).map((a, idx) => `
+            <div class="qa-item">
+              <div style="min-width:0;">
+                <div style="font-size:10.5px;color:var(--muted);">${esc(a.label)}</div>
+                <div class="qa-val" title="${esc(a.value)}">${esc(a.value)}</div>
+              </div>
+              <button class="btn btn-sm qa-copy" data-idx="${idx}">Copy</button>
+            </div>`).join("")}
+        </div>
+      </div>
+    ` : `<div class="banner">Click <strong>✨ Generate Instant Apply Kit</strong> to create your tailored cover note, referral DM, Gmail draft, and 1-click ATS answers!</div>`}
+
+    <div class="kit-box">
+      <div class="kit-head"><strong>📌 Personal Notes</strong><button class="btn btn-sm" id="saveNoteBtn">Save Note</button></div>
+      <textarea id="txtNotes" rows="2" placeholder="e.g., Asked Rahul for referral on LinkedIn, submitted on Workday...">${esc(j.notes || "")}</textarea>
+    </div>
+
+    <details ${j.description ? "" : ""}>
+      <summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--muted);padding:4px 0;">📄 View Full Job Description (${(j.description || "").length} chars)</summary>
+      <div class="jd-box" style="margin-top:8px;">${esc(j.description || "No plain-text description provided by ATS feed — click Open Official Application Form above.")}</div>
+    </details>
+  `;
+
+  $("dStatus").addEventListener("change", async (e) => {
+    await fetch(`/api/jobs/${encodeURIComponent(j.job_id)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: e.target.value }) });
+    showBanner(`Updated status to ${e.target.value.toUpperCase()}.`, "ok");
+    loadJobs();
+  });
+  $("markAppliedBtn").addEventListener("click", async () => {
+    await fetch(`/api/jobs/${encodeURIComponent(j.job_id)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: "applied" }) });
+    showBanner(`Marked "${j.title}" at ${j.company_name} as APPLIED!`, "ok");
+    selectJob(j.job_id);
+    loadJobs();
+  });
+  $("addSingleQueueBtn").addEventListener("click", async () => {
+    await enqueueJobIds([j.job_id], false);
+  });
+  $("genKitBtn").addEventListener("click", () => generateKit(j.job_id, false));
+  if ($("genAiKitBtn")) $("genAiKitBtn").addEventListener("click", () => generateKit(j.job_id, true));
+  $("saveNoteBtn").addEventListener("click", async () => {
+    await fetch(`/api/jobs/${encodeURIComponent(j.job_id)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ notes: $("txtNotes").value }) });
+    showBanner("Note saved.", "ok");
+  });
+  if (k) {
+    $("copyCover").addEventListener("click", (e) => copyText($("txtCover").value, e.target));
+    $("copyWhy").addEventListener("click", (e) => copyText($("txtWhy").value, e.target));
+    $("copyDm").addEventListener("click", (e) => copyText($("txtDm").value, e.target));
+    $("copyEmail").addEventListener("click", (e) => copyText(`Subject: ${$("draftSubj").value}\n\n${$("draftBody").value}`, e.target));
+    el.querySelectorAll(".qa-copy").forEach((b) => b.addEventListener("click", () => copyText(k.ats_answers[Number(b.dataset.idx)].value, b)));
+    const refreshEmailLock = () => {
+      const blocked = isEmailedCompanyBlocked(j, $("draftTo").value);
+      $("saveDraftBtn").disabled = blocked;
+      $("emailLockInline").classList.toggle("hidden", !blocked);
+    };
+    $("draftTo").addEventListener("input", refreshEmailLock);
+    $("saveDraftBtn").addEventListener("click", async () => {
+      const to = $("draftTo").value.trim();
+      if (isEmailedCompanyBlocked(j, to)) {
+        showBanner("Safety policy block: Email already sent to this company — Gmail Draft/Resend is locked.", "err");
+        refreshEmailLock();
+        return;
+      }
+      if (!to) { showBanner("Enter a verified recipient email first.", "err"); return; }
+      $("saveDraftBtn").disabled = true;
+      try {
+        const res = await fetch(`/api/jobs/${encodeURIComponent(j.job_id)}/gmail-draft`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ to_email: to, subject: $("draftSubj").value, body: $("draftBody").value }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Draft failed");
+        showBanner(`✓ Gmail Draft saved for ${to} (with resume PDF attached) — review & click Send in Gmail!`, "ok");
+        selectJob(j.job_id);
+      } catch (err) {
+        showBanner(`Gmail draft error: ${err.message}`, "err");
+      } finally {
+        refreshEmailLock();
+      }
+    });
+  }
+}
+
+async function generateKit(id, useAi) {
+  showBanner(useAi ? "Polishing Apply Kit with NVIDIA NIM..." : "Generating grounded Apply Kit...");
+  const j = await fetch(`/api/jobs/${encodeURIComponent(id)}/kit`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ use_ai: useAi }),
+  }).then((x) => x.json());
+  showBanner(`✓ Apply Kit ready (${j.kit?.mode || "ok"}).`, "ok");
+  renderDetail(j);
+  loadJobs();
+}
+
+// ---- Multi-Select & Batch Queue ----
+$("selectVisibleBtn").addEventListener("click", () => {
+  state.jobs.forEach((j) => state.checkedIds.add(j.job_id));
+  document.querySelectorAll(".job-select-cb").forEach((cb) => { cb.checked = true; });
+  updateSelectionUI();
+});
+$("clearSelectionBtn").addEventListener("click", () => {
+  state.checkedIds.clear();
+  document.querySelectorAll(".job-select-cb").forEach((cb) => { cb.checked = false; });
+  updateSelectionUI();
+});
+$("addSelectedQueueBtn").addEventListener("click", async () => {
+  const ids = Array.from(state.checkedIds);
+  if (ids.length === 0) { showBanner("Select at least one job first.", "err"); return; }
+  await enqueueJobIds(ids, false);
+});
+$("queueAndRunBtn").addEventListener("click", async () => {
+  const ids = Array.from(state.checkedIds);
+  if (ids.length === 0) { showBanner("Select at least one job first.", "err"); return; }
+  const ok = await enqueueJobIds(ids, true);
+  if (ok) {
+    switchTab("queue");
+    await startQueueRunner();
+  }
+});
+
+async function enqueueJobIds(jobIds, silent = false) {
+  try {
+    const res = await fetch("/api/queue", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ job_ids: jobIds }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Failed to enqueue jobs");
+    state.queue = { runner: data.runner || state.queue.runner, items: data.items || [] };
+    renderQueue();
+    const addedCount = (data.added || []).length;
+    if (!silent) {
+      showBanner(`✓ Added ${addedCount} job${addedCount === 1 ? "" : "s"} to Apply Queue (${state.queue.items.length} total).`, "ok");
+    }
+    return true;
+  } catch (err) {
+    showBanner(`Queue error: ${err.message}`, "err");
+    return false;
+  }
+}
+
+function runnerStateDisplay(st) {
+  const map = {
+    idle: { label: "IDLE", cls: "" },
+    running: { label: "RUNNING", cls: "" },
+    filling: { label: "FILLING...", cls: "" },
+    paused_review: { label: "PAUSED: REVIEW BEFORE SUBMIT", cls: "green" },
+    paused_captcha: { label: "PAUSED: CAPTCHA", cls: "red" },
+    paused_login: { label: "PAUSED: LOGIN/OTP", cls: "amber" },
+    paused_unknown_fields: { label: "PAUSED: UNKNOWN FIELDS", cls: "amber" },
+    error: { label: "ERROR", cls: "red" },
+  };
+  return map[st] || { label: String(st || "idle").toUpperCase(), cls: "" };
+}
+
+function queueStateBadge(st) {
+  const clsMap = {
+    queued: "",
+    running: "",
+    filling: "",
+    paused_review: "green",
+    paused_captcha: "red",
+    paused_login: "amber",
+    paused_unknown_fields: "amber",
+    applied: "green",
+    skipped: "purple",
+    failed: "red",
+  };
+  return `<span class="chip ${clsMap[st] || ""}">${esc(st)}</span>`;
+}
+
+let queuePollTimer = null;
+let queuePollInFlight = false;
+let lastCheckpointSig = "";
+
+function syncQueuePolling() {
+  const rState = state.queue?.runner?.runner_state || "idle";
+  const shouldPoll = ["running", "filling"].includes(rState);
+  if (shouldPoll && !queuePollTimer) {
+    queuePollTimer = setInterval(async () => {
+      if (queuePollInFlight) return;
+      queuePollInFlight = true;
+      try {
+        await loadQueue(true);
+      } finally {
+        queuePollInFlight = false;
+      }
+    }, 2000);
+  } else if (!shouldPoll && queuePollTimer) {
+    clearInterval(queuePollTimer);
+    queuePollTimer = null;
+  }
+}
+
+async function loadQueue(silent = false) {
+  try {
+    const data = await fetch("/api/queue").then((x) => x.json());
+    state.queue = data;
+    renderQueue();
+  } catch (err) {
+    if (!silent) showBanner(`Failed to load queue: ${err.message}`, "err");
+  }
+}
+
+async function loadAuditLog() {
+  try {
+    const data = await fetch("/api/audit?limit=25").then((x) => x.json());
+    const events = data.events || [];
+    const box = $("auditLogBox");
+    if (events.length === 0) {
+      box.innerHTML = '<div style="color:var(--muted);font-size:12px;">No audit events recorded yet.</div>';
+      return;
+    }
+    box.innerHTML = `
+      <table>
+        <thead><tr><th>Time</th><th>Action</th><th>Job</th><th>Proof</th></tr></thead>
+        <tbody>
+          ${events.map((ev) => `
+            <tr>
+              <td style="color:var(--muted)">${esc((ev.created_at || "").replace("T", " ").slice(0, 19))}</td>
+              <td><code>${esc(ev.action)}</code></td>
+              <td><code>${esc(ev.job_id)}</code></td>
+              <td>${ev.screenshot_url ? `<a href="${safeInternalUrl(ev.screenshot_url)}" target="_blank" rel="noreferrer">📸 PNG</a>` : "—"}</td>
+            </tr>`).join("")}
+        </tbody>
+      </table>`;
+  } catch {}
+}
+
+function renderQueue() {
+  const runner = state.queue?.runner || { runner_state: "idle" };
+  const items = state.queue?.items || [];
+  const rState = runner.runner_state || "idle";
+  const pendingCount = items.filter((i) => !["applied", "skipped", "failed"].includes(i.state)).length;
+  $("queueCountChip").textContent = String(pendingCount);
+
+  const badge = runnerStateDisplay(rState);
+  $("runnerStateChip").className = `chip ${badge.cls}`;
+  $("runnerStateChip").textContent = badge.label;
+
+  const isPaused = rState.startsWith("paused_");
+  const isBusy = rState === "running" || rState === "filling";
+  $("runQueueBtn").disabled = isBusy || isPaused;
+  $("refillQueueBtn").disabled = !isPaused;
+  $("markAppliedQueueBtn").disabled = !isPaused;
+  $("skipQueueBtn").disabled = !isPaused;
+  $("stopQueueBtn").disabled = rState === "idle";
+
+  const activeItem = items.find((i) => i.queue_id === runner.active_queue_id) || null;
+  const card = $("checkpointCard");
+  card.className = `checkpoint-card state-${esc(rState)}`;
+
+  if (!activeItem) {
+    const msg = runner.last_message || "Runner is idle. Add jobs to the queue and click ▶ Run Apply Queue.";
+    const checkpointSig = `none:${rState}:${pendingCount}:${msg}`;
+    if (checkpointSig !== lastCheckpointSig) {
+      lastCheckpointSig = checkpointSig;
+      card.innerHTML = `
+        <div class="row" style="justify-content:space-between;">
+          <div>
+            <span class="chip ${badge.cls}">${esc(badge.label)}</span>
+            <span style="margin-left:8px;font-size:13px;color:var(--muted);">${esc(msg)}</span>
+          </div>
+          <span style="font-size:12px;color:var(--muted);">${pendingCount} pending in queue</span>
+        </div>`;
+    }
+  } else {
+    const checkpointSig = `${activeItem.queue_id}:${rState}:${activeItem.updated_at || ""}`;
+    if (checkpointSig !== lastCheckpointSig) {
+      lastCheckpointSig = checkpointSig;
+      const rep = activeItem.fill_report || {};
+      const resume = rep.resume_upload || {};
+      const filled = Array.isArray(rep.filled_fields) ? rep.filled_fields : [];
+      const mismatches = Array.isArray(rep.mismatch_fields) ? rep.mismatch_fields : [];
+      const allChecked = [...filled];
+      for (const m of mismatches) {
+        if (!allChecked.some((f) => f.label === m.label && f.actual === m.actual)) allChecked.push(m);
+      }
+      const unknowns = Array.isArray(rep.unknown_fields) ? rep.unknown_fields : [];
+      const legals = Array.isArray(rep.legal_blocked_fields) ? rep.legal_blocked_fields : [];
+
+      let resumeBadge = `<span class="chip">No file input detected on this page</span>`;
+      if (resume.file_input_found) {
+        if (resume.verified) {
+          resumeBadge = `<span class="chip green">✓ ${esc(resume.filename || "Resume PDF")} verified</span>`;
+        } else {
+          resumeBadge = `<span class="chip red">⚠ Upload needed${resume.error ? `: ${esc(resume.error)}` : ""}</span>`;
+        }
+      }
+
+      const activeUrl = activeItem.target_url || activeItem.url || "";
+      card.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+        <div>
+          <div style="font-size:12px;color:var(--accent);font-weight:700;">
+            ${esc(activeItem.company_name || "Company")} · <code>${esc(activeItem.detected_ats || activeItem.ats || "generic")}</code>
+            ${activeUrl ? `· <a href="${safeUrl(activeUrl)}" target="_blank" rel="noreferrer">Open URL ↗</a>` : ""}
+          </div>
+          <h3 style="margin:3px 0 4px;font-size:17px;">${esc(activeItem.title || activeItem.job_id)}</h3>
+          <div style="font-size:12px;color:var(--muted);">${esc(activeItem.checkpoint_reason || runner.last_message || "")}</div>
+        </div>
+        <div class="row">
+          <span class="chip ${badge.cls}">${esc(badge.label)}</span>
+          ${resumeBadge}
+        </div>
+      </div>
+
+      ${rState === "paused_captcha" ? `<div class="banner err">🛑 CAPTCHA / bot check detected. Solve it manually in the visible Chromium window, then click <strong>🔄 Re-Fill Current Page</strong>.</div>` : ""}
+      ${rState === "paused_login" ? `<div class="banner warn">🔐 Login / OTP required. Sign in manually inside the visible Chromium window (saved in <code>data/browser_profile</code>), then click <strong>🔄 Re-Fill Current Page</strong>.</div>` : ""}
+      ${rState === "paused_review" ? `<div class="banner ok">✅ Verified pre-fill complete! Review the form &amp; click final <strong>Submit</strong> directly in the visible Chromium window, then click <strong>✅ Mark Applied &amp; Next Job</strong>.</div>` : ""}
+
+      ${legals.length > 0 ? `
+        <div class="banner warn" style="display:block;margin-bottom:10px;">
+          <strong>⚖️ Legal / Consent / Signature Controls (NOT auto-toggled — review &amp; complete manually before Submit):</strong>
+          <ul style="margin:5px 0 0 18px;padding:0;">
+            ${legals.map((l) => `<li><code>${esc(l.field_type || "control")}</code> ${esc(l.label || l.field_id || "Consent item")} — <strong>toggled: false</strong></li>`).join("")}
+          </ul>
+        </div>` : ""}
+
+      <div class="kit-box" style="margin-bottom:10px;">
+        <div class="kit-head"><strong>🔍 DOM Read-Back Verification (${allChecked.length} fields checked)</strong></div>
+        ${allChecked.length === 0 ? `<div style="color:var(--muted);font-size:12px;">No fields filled yet on this page.</div>` : `
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Field</th><th>Source</th><th>Expected</th><th>DOM Read-Back</th><th>Status</th></tr></thead>
+              <tbody>
+                ${allChecked.map((f) => {
+                  const st = f.status || (f.verified ? "verified" : "mismatch");
+                  const stChip = f.verified ? `<span class="chip green">✓ Verified</span>` : (st === "skipped_non_empty" ? `<span class="chip amber">Skipped (non-empty)</span>` : `<span class="chip red">⚠ Mismatch</span>`);
+                  return `
+                    <tr>
+                      <td><strong>${esc(f.label || "")}</strong></td>
+                      <td><code>${esc(f.source || "none")}</code></td>
+                      <td style="max-width:220px;word-break:break-word;">${esc(f.expected || "")}</td>
+                      <td style="max-width:220px;word-break:break-word;">${esc(f.actual || "")}</td>
+                      <td>${stChip}</td>
+                    </tr>`;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>`}
+      </div>
+
+      ${unknowns.length > 0 ? `
+        <div class="kit-box" style="border-color:rgba(245,158,11,0.45);margin-bottom:0;">
+          <div class="kit-head">
+            <strong>❓ Unknown / Flagged Fields (${unknowns.length}) — Save to Answer Vault &amp; Re-Fill</strong>
+            <button type="button" id="saveVaultAndRefillBtn" class="btn btn-sm btn-green">💾 Save to Answer Vault &amp; Re-Fill</button>
+          </div>
+          <div class="grid2">
+            ${unknowns.map((u, idx) => {
+              const opts = Array.isArray(u.options) ? u.options : [];
+              const qLabel = u.label || u.question_norm || u.field_id || `Field ${idx + 1}`;
+              const fType = u.field_type || "text";
+              let inputHtml = `<input type="text" class="unk-vault-input" data-question="${esc(qLabel)}" data-ftype="${esc(fType)}" placeholder="Enter verified answer..." />`;
+              if (fType === "textarea") {
+                inputHtml = `<textarea rows="2" class="unk-vault-input" data-question="${esc(qLabel)}" data-ftype="textarea" placeholder="Enter verified answer..."></textarea>`;
+              } else if (opts.length > 0 && fType === "select") {
+                inputHtml = `
+                  <select class="unk-vault-input" data-question="${esc(qLabel)}" data-ftype="select">
+                    <option value="">-- Select an option --</option>
+                    ${opts.map((o) => {
+                      const oText = typeof o === "string" ? o : (o.text || o.label || o.value || "");
+                      return `<option value="${esc(oText)}">${esc(oText)}</option>`;
+                    }).join("")}
+                  </select>`;
+              }
+              return `
+                <div>
+                  <label class="fld">${esc(qLabel)} ${u.required ? '<span style="color:var(--red)">*</span>' : ""} <code>${esc(fType)}</code></label>
+                  ${inputHtml}
+                </div>`;
+            }).join("")}
+          </div>
+        </div>` : ""}
+    `;
+
+      if ($("saveVaultAndRefillBtn")) {
+        $("saveVaultAndRefillBtn").addEventListener("click", async () => {
+          const inputs = Array.from(card.querySelectorAll(".unk-vault-input"));
+          const toSave = inputs.filter((inp) => inp.value.trim() !== "");
+          if (toSave.length === 0) {
+            showBanner("Enter at least one answer before saving to Answer Vault.", "err");
+            return;
+          }
+          $("saveVaultAndRefillBtn").disabled = true;
+          try {
+            for (const inp of toSave) {
+              const res = await fetch("/api/vault", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  question: inp.dataset.question,
+                  answer: inp.value.trim(),
+                  field_type: inp.dataset.ftype || "text",
+                  last_company: activeItem.company_name || "",
+                }),
+              });
+              if (!res.ok) {
+                const d = await res.json();
+                throw new Error(d.detail || "Vault save failed");
+              }
+            }
+            await refillQueueRunner();
+          } catch (err) {
+            showBanner(`Save & Re-Fill error: ${err.message}`, "err");
+          } finally {
+            if ($("saveVaultAndRefillBtn")) $("saveVaultAndRefillBtn").disabled = false;
+          }
+        });
+      }
+    }
+  }
+
+  const tb = $("queueTableBody");
+  if (items.length === 0) {
+    tb.innerHTML = '<tr><td colspan="6" style="color:var(--muted)">Queue is empty.</td></tr>';
+  } else {
+    tb.innerHTML = items.map((item) => {
+      const canRemove = !["running", "filling"].includes(item.state);
+      const reasonText = item.error_message || item.checkpoint_reason || "";
+      return `
+        <tr>
+          <td><strong>#${item.position}</strong></td>
+          <td>
+            <div style="font-weight:700;">${esc(item.company_name || "")} — ${esc(item.title || item.job_id)}</div>
+            <div style="font-size:11.5px;color:var(--muted);">${esc(item.location || "")}</div>
+          </td>
+          <td><code>${esc(item.detected_ats || item.ats || "")}</code></td>
+          <td>
+            ${queueStateBadge(item.state)}
+            ${reasonText ? `<div style="font-size:11.5px;color:var(--muted);margin-top:3px;">${esc(reasonText)}</div>` : ""}
+          </td>
+          <td>
+            ${item.screenshot_url ? `<a href="${safeInternalUrl(item.screenshot_url)}" target="_blank" rel="noreferrer">📸 View Proof</a>` : "—"}
+          </td>
+          <td>
+            <button type="button" class="btn btn-sm btn-danger remove-queue-btn" data-qid="${esc(item.queue_id)}" ${canRemove ? "" : "disabled"}>Remove</button>
+          </td>
+        </tr>`;
+    }).join("");
+    tb.querySelectorAll(".remove-queue-btn").forEach((b) => {
+      b.addEventListener("click", async () => {
+        const res = await fetch(`/api/queue/${encodeURIComponent(b.dataset.qid)}`, { method: "DELETE" });
+        const d = await res.json();
+        if (!res.ok) { showBanner(d.detail || "Remove failed", "err"); return; }
+        state.queue = { runner: d.runner || state.queue.runner, items: d.items || [] };
+        renderQueue();
+      });
+    });
+  }
+
+  syncQueuePolling();
+}
+
+async function startQueueRunner() {
+  $("runQueueBtn").disabled = true;
+  showBanner("Launching visible Chromium browser and navigating to first queued job...");
+  try {
+    const res = await fetch("/api/queue/start", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Start failed");
+    lastCheckpointSig = "";
+    state.queue = { runner: data.runner || { runner_state: data.runner_state }, items: data.items || [] };
+    renderQueue();
+    showBanner(data.runner?.last_message || data.message || "Queue runner updated.", "ok");
+  } catch (err) {
+    showBanner(`Run queue error: ${err.message}`, "err");
+  } finally {
+    renderQueue();
+  }
+}
+
+async function refillQueueRunner() {
+  showBanner("Re-running gate check & Answer Vault pre-fill on current page...");
+  try {
+    const res = await fetch("/api/queue/refill", { method: "POST" });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Re-fill failed");
+    lastCheckpointSig = "";
+    state.queue = { runner: data.runner, items: data.items || [] };
+    renderQueue();
+    showBanner(data.runner?.last_message || "Re-fill complete.", "ok");
+  } catch (err) {
+    showBanner(`Re-fill error: ${err.message}`, "err");
+  }
+}
+
+$("runQueueBtn").addEventListener("click", startQueueRunner);
+$("refillQueueBtn").addEventListener("click", refillQueueRunner);
+$("markAppliedQueueBtn").addEventListener("click", async () => {
+  const capture = $("captureShotToggle").checked;
+  try {
+    const res = await fetch("/api/queue/mark-applied", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ capture_screenshot: capture }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Mark applied failed");
+    state.queue = { runner: data.runner, items: data.items || [] };
+    renderQueue();
+    await loadJobs();
+    await loadAuditLog();
+    showBanner(data.runner?.last_message || "Marked applied!", "ok");
+  } catch (err) {
+    showBanner(`Mark applied error: ${err.message}`, "err");
+  }
+});
+$("skipQueueBtn").addEventListener("click", async () => {
+  try {
+    const res = await fetch("/api/queue/skip", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reason: "Skipped by user" }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Skip failed");
+    state.queue = { runner: data.runner, items: data.items || [] };
+    renderQueue();
+    await loadAuditLog();
+    showBanner(data.runner?.last_message || "Skipped job.", "ok");
+  } catch (err) {
+    showBanner(`Skip error: ${err.message}`, "err");
+  }
+});
+$("stopQueueBtn").addEventListener("click", async () => {
+  try {
+    const res = await fetch("/api/queue/stop", { method: "POST" });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Stop failed");
+    state.queue = { runner: data.runner, items: data.items || [] };
+    renderQueue();
+    showBanner("Browser closed cleanly; pending item returned to queue.", "ok");
+  } catch (err) {
+    showBanner(`Stop error: ${err.message}`, "err");
+  }
+});
+$("clearDoneQueueBtn").addEventListener("click", async () => {
+  const res = await fetch("/api/queue/clear", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ only_done: true }),
+  });
+  const data = await res.json();
+  state.queue = { runner: state.queue.runner, items: data.items || [] };
+  renderQueue();
+  showBanner(`Cleared ${data.cleared ?? 0} completed queue items.`, "ok");
+});
+
+// ---- Answer Vault ----
+async function loadVault() {
+  const q = $("vaultSearchInput").value.trim();
+  const data = await fetch(`/api/vault?search=${encodeURIComponent(q)}`).then((x) => x.json());
+  state.vault = data.items || [];
+  const tb = $("vaultTableBody");
+  if (state.vault.length === 0) {
+    tb.innerHTML = '<tr><td colspan="7" style="color:var(--muted)">No saved Answer Vault entries found.</td></tr>';
+    return;
+  }
+  tb.innerHTML = state.vault.map((v) => `
+    <tr>
+      <td><strong>${esc(v.question_raw)}</strong></td>
+      <td><code>${esc(v.question_norm)}</code></td>
+      <td style="max-width:260px;word-break:break-word;">${esc(v.answer_value)}</td>
+      <td><code>${esc(v.field_type || "text")}</code></td>
+      <td>${v.use_count ?? 0}</td>
+      <td style="color:var(--muted)">${esc(v.last_company || "—")}</td>
+      <td>
+        <div class="row" style="gap:5px;">
+          <button type="button" class="btn btn-sm edit-vault-btn" data-vid="${esc(v.vault_id)}">Edit</button>
+          <button type="button" class="btn btn-sm btn-danger del-vault-btn" data-vid="${esc(v.vault_id)}">Delete</button>
+        </div>
+      </td>
+    </tr>`).join("");
+  tb.querySelectorAll(".edit-vault-btn").forEach((b) => {
+    b.addEventListener("click", () => {
+      const item = state.vault.find((x) => x.vault_id === b.dataset.vid);
+      if (!item) return;
+      $("vQuestion").value = item.question_raw || "";
+      $("vAnswer").value = item.answer_value || "";
+      $("vFieldType").value = item.field_type || "text";
+      $("vCompany").value = item.last_company || "";
+    });
+  });
+  tb.querySelectorAll(".del-vault-btn").forEach((b) => {
+    b.addEventListener("click", async () => {
+      const res = await fetch(`/api/vault/${encodeURIComponent(b.dataset.vid)}`, { method: "DELETE" });
+      if (!res.ok) { showBanner("Delete failed", "err"); return; }
+      showBanner("Deleted Answer Vault entry.", "ok");
+      loadVault();
+    });
+  });
+}
+
+$("vaultSearchInput").addEventListener("input", () => loadVault());
+$("saveVaultBtn").addEventListener("click", async () => {
+  const question = $("vQuestion").value.trim();
+  const answer = $("vAnswer").value.trim();
+  if (!question || !answer) { showBanner("Both Question and Answer are required.", "err"); return; }
+  const res = await fetch("/api/vault", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      question,
+      answer,
+      field_type: $("vFieldType").value,
+      last_company: $("vCompany").value.trim(),
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) { showBanner(data.detail || "Save failed", "err"); return; }
+  $("vQuestion").value = "";
+  $("vAnswer").value = "";
+  $("vCompany").value = "";
+  showBanner("✓ Saved to Answer Vault.", "ok");
+  loadVault();
+});
+
+async function runScan(raw) {
+  const q = (raw ?? $("companyInput").value).trim();
+  if (!q) { showBanner("Type a company name first (e.g., Sarvam, Razorpay, Google).", "err"); return; }
+  $("scanBtn").disabled = true;
+  showBanner(`Scanning official ATS boards for: ${q}...`);
+  try {
+    const res = await fetch("/api/scan", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ companies: q, auto_prepare_top: 3, use_ai_kit: false }),
+    }).then((x) => x.json());
+    const parts = (res.results || []).map((r) =>
+      r.error ? `${r.query}: ERR` : `${r.company.name} (${r.company.ats}: ${r.total_fetched} live, ${r.kits_prepared} kits)`
+    );
+    showBanner(`✓ Done! ${parts.join(" | ")}`, "ok");
+    if (!raw) $("companyInput").value = "";
+    await loadCompanies();
+    await loadJobs();
+  } catch (err) {
+    showBanner(`Scan failed: ${err.message}`, "err");
+  } finally {
+    $("scanBtn").disabled = false;
+  }
+}
+
+document.querySelectorAll(".cohort-btn").forEach((b) => {
+  b.addEventListener("click", async () => {
+    b.disabled = true;
+    showBanner(`Scanning cohort "${b.textContent.trim()}" across official public ATS JSON feeds...`);
+    try {
+      const r = await fetch("/api/scan/cohort", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cohort: b.dataset.cohort, auto_prepare_top: 2 }),
+      }).then((x) => x.json());
+      const ok = (r.results || []).filter((x) => !x.error).length;
+      const totLive = (r.results || []).reduce((a, x) => a + (x.total_fetched || 0), 0);
+      showBanner(`✓ Scanned ${ok}/${r.scanned} companies (${totLive} live open roles checked, top India/Remote kits auto-prepared)!`, "ok");
+      await loadCompanies();
+      await loadJobs();
+    } catch (err) {
+      showBanner(`Cohort scan error: ${err.message}`, "err");
+    } finally {
+      b.disabled = false;
+    }
+  });
+});
+
+$("scanBtn").addEventListener("click", () => runScan());
+$("companyInput").addEventListener("keydown", (e) => { if (e.key === "Enter") runScan(); });
+$("toggleManualBtn").addEventListener("click", () => $("manualBox").classList.toggle("hidden"));
+$("saveManualBtn").addEventListener("click", async () => {
+  const payload = {
+    company_name: $("mComp").value.trim(), title: $("mTitle").value.trim(),
+    url: $("mUrl").value.trim(), location: $("mLoc").value.trim(), description: $("mDesc").value.trim(),
+  };
+  if (!payload.company_name || !payload.title || !payload.url) { showBanner("Fill company, title, and URL.", "err"); return; }
+  const res = await fetch("/api/jobs/manual", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+  const data = await res.json();
+  if (!res.ok) { showBanner(data.detail || "Failed", "err"); return; }
+  $("manualBox").classList.add("hidden");
+  showBanner(`✓ Added "${data.title}" & prepared tailored Apply Kit!`, "ok");
+  await loadCompanies();
+  await loadJobs();
+  selectJob(data.job_id);
+});
+
+["filterSearch", "fIndia", "fEntry", "fStatus", "fCompany"].forEach((id) => {
+  $(id).addEventListener(id === "filterSearch" ? "input" : "change", () => loadJobs());
+});
+
+$("syncGmailBtn").addEventListener("click", async () => {
+  $("syncGmailBtn").disabled = true;
+  $("gmailOutput").textContent = "Scanning Gmail inbox (read-only)...";
+  try {
+    const r = await fetch("/api/gmail/sync").then((x) => x.json());
+    $("gmailOutput").textContent = r.ok ? (r.raw || "No matching application emails found.") : `Error: ${r.error}`;
+  } finally {
+    $("syncGmailBtn").disabled = false;
+  }
+});
+
+async function loadProfile() {
+  const p = await fetch("/api/profile").then((x) => x.json());
+  $("pName").value = p.full_name || "";
+  $("pEmail").value = p.email || "";
+  $("pPhone").value = p.phone || "";
+  $("pLoc").value = p.location || "";
+  $("pGh").value = p.github_url || "";
+  $("pLi").value = p.linkedin_url || "";
+  $("pUni").value = p.university || "";
+  $("pDeg").value = p.degree || "";
+  $("pGrad").value = p.graduation_year || "";
+  $("pCgpa").value = p.cgpa || "";
+  $("pNotice").value = p.notice_period || "";
+  $("pResume").value = p.resume_path || "";
+}
+$("saveProfileBtn").addEventListener("click", async () => {
+  const full = $("pName").value.trim();
+  const parts = full.split(/\s+/);
+  await fetch("/api/profile", {
+    method: "PUT", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      full_name: full, first_name: parts[0] || "", last_name: parts[parts.length - 1] || "",
+      email: $("pEmail").value.trim(), phone: $("pPhone").value.trim(), location: $("pLoc").value.trim(),
+      github_url: $("pGh").value.trim(), linkedin_url: $("pLi").value.trim(),
+      university: $("pUni").value.trim(), degree: $("pDeg").value.trim(),
+      graduation_year: $("pGrad").value.trim(), cgpa: $("pCgpa").value.trim(),
+      notice_period: $("pNotice").value.trim(), resume_path: $("pResume").value.trim(),
+    }),
+  });
+  showBanner("✓ Profile saved (Chrome Auto-Filler picks up changes immediately).", "ok");
+});
+
+(async () => {
+  await loadHealth();
+  await loadCompanies();
+  await loadJobs();
+  await loadQueue(true);
+})();
+</script>
+</body>
+</html>

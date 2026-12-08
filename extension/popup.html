@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>JobPilot Auto-Fill</title>
+<style>
+  body {
+    width: 310px;
+    margin: 0;
+    padding: 14px;
+    font-family: "Segoe UI", -apple-system, Arial, sans-serif;
+    background: #0b1220;
+    color: #e2e8f0;
+  }
+  h1 {
+    font-size: 15px;
+    margin: 0 0 4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .sub {
+    font-size: 11.5px;
+    color: #94a3b8;
+    margin-bottom: 12px;
+    line-height: 1.4;
+  }
+  .btn {
+    width: 100%;
+    border: none;
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    margin-bottom: 8px;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #0ea5e9, #6366f1);
+    color: #ffffff;
+  }
+  .btn-primary:hover { filter: brightness(1.08); }
+  .btn-primary:disabled { opacity: 0.6; cursor: wait; }
+  .btn-ghost {
+    background: #172033;
+    color: #cbd5e1;
+    border: 1px solid #29354d;
+    font-size: 12px;
+    padding: 7px 10px;
+  }
+  .card {
+    background: #111a2d;
+    border: 1px solid #233048;
+    border-radius: 8px;
+    padding: 9px 10px;
+    font-size: 11.5px;
+    line-height: 1.4;
+    margin-top: 8px;
+  }
+  .ok { color: #86efac; }
+  .warn { color: #fcd34d; }
+  .err { color: #fda4af; }
+  code {
+    background: #060a12;
+    padding: 1px 4px;
+    border-radius: 4px;
+    font-size: 10.5px;
+  }
+</style>
+</head>
+<body>
+  <h1>🚀 JobPilot Auto-Fill</h1>
+  <div class="sub">Fills your profile &amp; tailored cover note on this career page. <strong>Never</strong> auto-submits or touches CAPTCHAs.</div>
+
+  <button id="fillBtn" class="btn btn-primary">⚡ Fill This Application Form</button>
+  <button id="copyPathBtn" class="btn btn-ghost">📄 Copy Resume PDF Path</button>
+  <button id="openDashBtn" class="btn btn-ghost">🧭 Open JobPilot Dashboard</button>
+
+  <div id="status" class="card">Connecting to local JobPilot (<code>127.0.0.1:8010</code>)...</div>
+  <script src="popup.js"></script>
+</body>
+</html>

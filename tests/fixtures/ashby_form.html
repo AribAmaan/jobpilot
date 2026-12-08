@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Apply — AI Engineer | Ashby Mock</title>
+</head>
+<body>
+  <main class="ashby-application-form-container">
+    <h1>AI Engineer — Acme AI (Ashby)</h1>
+    <form class="ashby-application-form" id="ashby-form">
+      <div class="ashby-application-form-question-container">
+        <label for="ab_name">Full Name *</label>
+        <input id="ab_name" name="_systemfield_name" type="text" required />
+      </div>
+      <div class="ashby-application-form-question-container">
+        <label for="ab_email">Email *</label>
+        <input id="ab_email" name="_systemfield_email" type="email" required />
+      </div>
+      <div class="ashby-application-form-question-container">
+        <label for="ab_phone">Phone Number *</label>
+        <input id="ab_phone" name="_systemfield_phone" type="tel" required />
+      </div>
+      <div class="ashby-application-form-question-container">
+        <label for="ab_github">GitHub URL</label>
+        <input id="ab_github" name="github_url" type="url" />
+      </div>
+      <div class="ashby-application-form-question-container">
+        <label for="ab_linkedin">LinkedIn Profile URL</label>
+        <input id="ab_linkedin" name="linkedin_url" type="url" />
+      </div>
+      <div class="ashby-application-form-question-container">
+        <label for="ab_ctc">Expected CTC (INR) *</label>
+        <input id="ab_ctc" name="expected_ctc_inr" type="text" required />
+      </div>
+      <div class="ashby-application-form-question-container">
+        <label for="ab_us_auth">Are you authorized to work in the United States?</label>
+        <input id="ab_us_auth" name="us_work_authorization" type="text" />
+      </div>
+      <div class="ashby-application-form-question-container">
+        <label for="ab_why">Why are you interested in this role?</label>
+        <textarea id="ab_why" name="why_interested"></textarea>
+      </div>
+      <div class="ashby-application-form-question-container">
+        <label for="ab_resume">Resume (PDF) *</label>
+        <input id="ab_resume" name="_systemfield_resume" type="file" accept=".pdf" />
+      </div>
+      <div class="ashby-application-form-question-container">
+        <label for="ab_esig">Electronic Signature (type your name to sign)</label>
+        <input id="ab_esig" name="electronic_signature" type="text" />
+      </div>
+      <div class="ashby-application-form-question-container">
+        <label>
+          <input id="ab_legal" name="privacy_consent" type="checkbox" />
+          I agree to the Privacy Policy and Terms of Application
+        </label>
+      </div>
+      <button type="submit" id="submit-btn">Submit Application</button>
+    </form>
+  </main>
+  <script>
+    window.__SUBMIT_CLICKED__ = false;
+    document.getElementById('submit-btn').addEventListener('click', function (e) {
+      e.preventDefault();
+      window.__SUBMIT_CLICKED__ = true;
+    });
+    document.getElementById('ashby-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      window.__SUBMIT_CLICKED__ = true;
+    });
+  </script>
+</body>
+</html>

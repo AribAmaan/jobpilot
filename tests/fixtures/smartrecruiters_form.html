@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>SmartRecruiters Application — Bosch Mock</title>
+</head>
+<body>
+  <main class="oc-apply" data-test="apply-container">
+    <h1>AI Engineer — SmartRecruiters Mock</h1>
+    <form data-test="apply-form" id="sr-form">
+      <div class="spl-input-group">
+        <label for="sr_fname">First Name *</label>
+        <input class="spl-input" id="sr_fname" name="firstName" type="text" required />
+      </div>
+      <div class="spl-input-group">
+        <label for="sr_lname">Last Name *</label>
+        <input class="spl-input" id="sr_lname" name="lastName" type="text" required />
+      </div>
+      <div class="spl-input-group">
+        <label for="sr_email">Email *</label>
+        <input class="spl-input" id="sr_email" name="email" type="email" required />
+      </div>
+      <div class="spl-input-group">
+        <label for="sr_phone">Phone Number *</label>
+        <input class="spl-input" id="sr_phone" name="phoneNumber" type="tel" required />
+      </div>
+      <div class="spl-input-group">
+        <label for="sr_city">City</label>
+        <input class="spl-input" id="sr_city" name="location" type="text" />
+      </div>
+      <div class="spl-input-group">
+        <label for="sr_github">GitHub Profile</label>
+        <input class="spl-input" id="sr_github" name="web.github" type="url" />
+      </div>
+      <div class="spl-input-group">
+        <label for="sr_grad_month">Graduation Month</label>
+        <input class="spl-input" id="sr_grad_month" name="custom_graduation_month" type="text" />
+      </div>
+      <div class="spl-input-group">
+        <label for="sr_resume">Resume *</label>
+        <input id="sr_resume" name="resume" type="file" accept=".pdf" />
+      </div>
+      <div class="spl-input-group">
+        <label>
+          <input id="sr_consent" name="sr_privacy_consent" type="checkbox" />
+          I agree to the SmartRecruiters Candidate Privacy Policy
+        </label>
+      </div>
+      <button type="submit" id="submit-btn">Submit</button>
+    </form>
+  </main>
+  <script>
+    window.__SUBMIT_CLICKED__ = false;
+    document.getElementById('submit-btn').addEventListener('click', function (e) {
+      e.preventDefault();
+      window.__SUBMIT_CLICKED__ = true;
+    });
+    document.getElementById('sr-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      window.__SUBMIT_CLICKED__ = true;
+    });
+  </script>
+</body>
+</html>

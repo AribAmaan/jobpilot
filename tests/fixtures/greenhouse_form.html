@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Greenhouse Application — Demo Corp</title>
+</head>
+<body>
+  <main id="application">
+    <h1>AI Engineer — Demo Corp (Greenhouse)</h1>
+    <form id="application_form">
+      <div class="field">
+        <label for="first_name">First Name *</label>
+        <input id="first_name" name="first_name" type="text" required />
+      </div>
+      <div class="field">
+        <label for="last_name">Last Name *</label>
+        <input id="last_name" name="last_name" type="text" required />
+      </div>
+      <div class="field">
+        <label for="email">Email *</label>
+        <input id="email" name="email" type="email" required />
+      </div>
+      <div class="field">
+        <label for="phone">Phone *</label>
+        <input id="phone" name="phone" type="tel" required />
+      </div>
+      <div class="field">
+        <label for="job_application_location">Current Location</label>
+        <input id="job_application_location" name="job_application[location]" type="text" />
+      </div>
+      <div class="field">
+        <label for="gh_wa_select">Work Authorization (India)</label>
+        <select id="gh_wa_select" name="job_application[answers_attributes][0][text_value]">
+          <option value="">Select...</option>
+          <option value="yes_india">Authorized to work in India</option>
+          <option value="no">No</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="gh_ambig_select">Relocation Assistance Required</label>
+        <select id="gh_ambig_select" name="job_application[answers_attributes][1][text_value]">
+          <option value="">Select...</option>
+          <option value="not_specified">Not specified</option>
+          <option value="yes">Yes</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="gh_legal_select">Terms and Privacy Declaration</label>
+        <select id="gh_legal_select" name="job_application[answers_attributes][2][text_value]">
+          <option value="">Select...</option>
+          <option value="agree">I Agree</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="gh_cover">Cover Letter / Additional Information</label>
+        <textarea id="gh_cover" name="job_application[answers_attributes][3][text_value]"></textarea>
+      </div>
+      <div class="field">
+        <label for="gh_resume">Resume/CV *</label>
+        <input id="gh_resume" name="job_application[resume]" type="file" accept=".pdf" />
+      </div>
+      <div class="field">
+        <label>
+          <input id="gh_privacy" name="privacy_consent" type="checkbox" />
+          I consent to the Privacy Policy and candidate data processing
+        </label>
+      </div>
+      <button type="submit" id="submit_app">Submit Application</button>
+    </form>
+  </main>
+  <script>
+    window.__SUBMIT_CLICKED__ = false;
+    document.getElementById('submit_app').addEventListener('click', function (e) {
+      e.preventDefault();
+      window.__SUBMIT_CLICKED__ = true;
+    });
+    document.getElementById('application_form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      window.__SUBMIT_CLICKED__ = true;
+    });
+    if (window.location.search.indexOf('reject_location=1') !== -1) {
+      var locEl = document.getElementById('job_application_location');
+      locEl.addEventListener('input', function () {
+        locEl.value = 'REJECTED_BY_WIDGET';
+      });
+      locEl.addEventListener('change', function () {
+        locEl.value = 'REJECTED_BY_WIDGET';
+      });
+    }
+  </script>
+</body>
+</html>

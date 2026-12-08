@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "JobPilot — HITL Safe Form Auto-Filler",
+  "version": "0.1.0",
+  "description": "1-click fills your verified profile & tailored cover note on Greenhouse, Lever, Ashby, Workday & career forms. Never auto-submits or bypasses CAPTCHAs.",
+  "permissions": ["activeTab", "scripting"],
+  "host_permissions": [
+    "http://127.0.0.1:8010/*",
+    "http://localhost:8010/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "JobPilot Auto-Fill"
+  }
+}

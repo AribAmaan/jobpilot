@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Lever Application — Meesho Mock</title>
+  <style>
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>AI Engineer — Lever Mock</h1>
+    <section id="lever-overview">
+      <p>Join our AI engineering team in Bengaluru, India.</p>
+      <a id="lever-apply-entry" class="postings-btn" role="button" href="#apply" onclick="revealLeverForm(event)">
+        Apply for this job
+      </a>
+    </section>
+
+    <section id="lever-form-wrap" class="hidden">
+      <form class="application-form" id="lever-form">
+        <div class="application-question">
+          <label for="lv_name">Full name *</label>
+          <input id="lv_name" name="name" type="text" required />
+        </div>
+        <div class="application-question">
+          <label for="lv_email">Email *</label>
+          <input id="lv_email" name="email" type="email" required />
+        </div>
+        <div class="application-question">
+          <label for="lv_phone">Phone *</label>
+          <input id="lv_phone" name="phone" type="tel" required />
+        </div>
+        <div class="application-question">
+          <label for="lv_github">GitHub URL</label>
+          <input id="lv_github" name="urls[GitHub]" type="url" />
+        </div>
+        <div class="application-question">
+          <label for="lv_linkedin">LinkedIn URL</label>
+          <input id="lv_linkedin" name="urls[LinkedIn]" type="url" />
+        </div>
+        <div class="application-question">
+          <label for="lv_ctc">Expected CTC (INR)</label>
+          <input id="lv_ctc" name="cards[q1][field0]" type="text" />
+        </div>
+        <div class="application-question">
+          <label for="lv_comments">Additional Information / Cover Letter</label>
+          <textarea id="lv_comments" name="comments"></textarea>
+        </div>
+        <div class="application-question">
+          <label for="lv_resume">Resume/CV *</label>
+          <input id="lv_resume" name="resume" type="file" accept=".pdf" />
+        </div>
+        <div class="application-question">
+          <label>
+            <input id="lv_eeo" name="eeo_consent" type="checkbox" />
+            I voluntarily consent to EEO demographic survey collection
+          </label>
+        </div>
+        <div class="application-question">
+          <label>
+            <input id="lv_terms" name="terms_agree" type="checkbox" />
+            I agree to the Candidate Privacy Notice
+          </label>
+        </div>
+        <button type="submit" id="submit-btn">Submit application</button>
+      </form>
+    </section>
+  </main>
+  <script>
+    window.__SUBMIT_CLICKED__ = false;
+    function revealLeverForm(e) {
+      e.preventDefault();
+      document.getElementById('lever-overview').classList.add('hidden');
+      document.getElementById('lever-form-wrap').classList.remove('hidden');
+    }
+    if (window.location.search.indexOf('direct=1') !== -1) {
+      document.getElementById('lever-overview').classList.add('hidden');
+      document.getElementById('lever-form-wrap').classList.remove('hidden');
+    }
+    document.getElementById('submit-btn').addEventListener('click', function (e) {
+      e.preventDefault();
+      window.__SUBMIT_CLICKED__ = true;
+    });
+    document.getElementById('lever-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      window.__SUBMIT_CLICKED__ = true;
+    });
+  </script>
+</body>
+</html>

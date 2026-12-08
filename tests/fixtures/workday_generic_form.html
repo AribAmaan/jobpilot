@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Workday / Generic Portal — Application Mock</title>
+</head>
+<body>
+  <main>
+    <h1>Software / AI Engineer — Workday Mock</h1>
+    <form id="wd-form">
+      <div>
+        <label for="wd_fname">Given Name</label>
+        <input id="wd_fname" data-automation-id="legalNameSection_firstName" type="text" required />
+      </div>
+      <div>
+        <label for="wd_lname">Family Name</label>
+        <input id="wd_lname" data-automation-id="legalNameSection_lastName" type="text" required />
+      </div>
+      <div>
+        <label for="wd_email">Email Address</label>
+        <input id="wd_email" data-automation-id="email" type="email" required />
+      </div>
+      <div>
+        <label for="wd_phone">Phone Number</label>
+        <input id="wd_phone" data-automation-id="phone-number" type="tel" required />
+      </div>
+      <div>
+        <label for="wd_city">City</label>
+        <input id="wd_city" data-automation-id="addressSection_city" type="text" />
+      </div>
+      <div>
+        <span id="wd_combo_label">Visa Sponsorship Status</span>
+        <div
+          id="wd_sponsorship_combo"
+          role="combobox"
+          aria-haspopup="listbox"
+          aria-labelledby="wd_combo_label"
+          tabindex="0"
+        >Select One</div>
+      </div>
+      <div>
+        <label for="wd_referral">How did you hear about us?</label>
+        <input id="wd_referral" name="referral_source" type="text" />
+      </div>
+      <div>
+        <label for="wd_resume">Upload Resume (PDF)</label>
+        <input id="wd_resume" data-automation-id="file-upload-input-ref" type="file" accept=".pdf" />
+      </div>
+      <div>
+        <label>
+          <input id="wd_decl" name="declaration" type="checkbox" />
+          I certify that all statements made in this application are true and complete
+        </label>
+      </div>
+      <button type="submit" id="submit-btn">Submit</button>
+    </form>
+  </main>
+  <script>
+    window.__SUBMIT_CLICKED__ = false;
+    document.getElementById('submit-btn').addEventListener('click', function (e) {
+      e.preventDefault();
+      window.__SUBMIT_CLICKED__ = true;
+    });
+    document.getElementById('wd-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      window.__SUBMIT_CLICKED__ = true;
+    });
+  </script>
+</body>
+</html>

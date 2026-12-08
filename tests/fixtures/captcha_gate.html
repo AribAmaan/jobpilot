@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Security Check — reCAPTCHA Gate</title>
+</head>
+<body>
+  <main>
+    <h1>Application Security Check</h1>
+    <form id="captcha-form">
+      <div>
+        <label for="cap_fname">First Name</label>
+        <input id="cap_fname" name="first_name" type="text" />
+      </div>
+      <div>
+        <label for="cap_email">Email</label>
+        <input id="cap_email" name="email" type="email" />
+      </div>
+      <div class="g-recaptcha" data-sitekey="dummy-site-key">
+        <iframe title="reCAPTCHA" src="about:blank" width="304" height="78"></iframe>
+      </div>
+      <button type="submit" id="submit-btn">Submit</button>
+    </form>
+  </main>
+  <script>
+    window.__SUBMIT_CLICKED__ = false;
+    window.__CAPTCHA_CLICKED__ = false;
+    document.querySelector('.g-recaptcha').addEventListener('click', function () {
+      window.__CAPTCHA_CLICKED__ = true;
+    });
+    document.getElementById('submit-btn').addEventListener('click', function (e) {
+      e.preventDefault();
+      window.__SUBMIT_CLICKED__ = true;
+    });
+  </script>
+</body>
+</html>
